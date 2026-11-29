@@ -2,5 +2,7 @@ GEEVY®
 🥷🏾
 
 YOUNG HUSTLER. 
+💸
 
 BIG VISION.
+🤫
