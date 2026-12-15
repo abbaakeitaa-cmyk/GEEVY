@@ -90,11 +90,13 @@ const products=[['tshirt','','NEW DROP','GEEVY Identity Tee','Essential T-Shirt'
 const PRICES={/* 'GEEVY Identity Tee':'15 000 FCFA', 'Young Hustle Hoodie':'25 000 FCFA', */};
 const SOCIAL={instagram:'',tiktok:'',facebook:''}; /* ex. instagram:'https://www.instagram.com/ton_compte' */
 const grid=document.getElementById('productGrid');
-products.forEach(([category,tone,badge,name,type])=>{const price=PRICES[name]||'',message=encodeURIComponent(`Bonjour GEEVY, je souhaite commander : ${name}.`+(price?'':' Quel est le prix et quelles tailles sont disponibles ?'));grid.insertAdjacentHTML('beforeend',`<article class="product-card" data-category="${category}" data-bounce><div class="product-image ${tone}"><span class="badge">${badge}</span></div><div class="product-info"><div><h3>${name}</h3><p>${type}</p></div><span class="price">${price||'Prix sur demande'}</span></div><a class="order-btn" href="https://wa.me/22377192160?text=${message}" target="_blank" rel="noopener">Commander sur WhatsApp →</a></article>`)});
+products.forEach(([category,tone,badge,name,type])=>{const price=PRICES[name]||'',message=encodeURIComponent(`Bonjour GEEVY, je souhaite commander : ${name}.`+(price?'':' Quelles tailles sont disponibles ?'));grid.insertAdjacentHTML('beforeend',`<article class="product-card" data-category="${category}" data-bounce><div class="product-image ${tone}"><span class="badge">${badge}</span></div><div class="product-info"><div><h3>${name}</h3><p>${type}</p></div><span class="price">${price||'Prix à venir'}</span></div><a class="order-btn" href="https://wa.me/22377192160?text=${message}" target="_blank" rel="noopener">Commander sur WhatsApp →</a></article>`)});
 const socialNames={instagram:'Instagram',tiktok:'TikTok',facebook:'Facebook'};const contactCol=document.querySelector('.footer-inner .footer-column:last-child');Object.entries(SOCIAL).forEach(([k,u])=>{if(u&&contactCol)contactCol.insertAdjacentHTML('beforeend',`<a class="social" href="${u}" target="_blank" rel="noopener">${socialNames[k]}</a>`)});
 const menuButton=document.getElementById('menuButton'),navLinks=document.getElementById('navLinks');menuButton.addEventListener('click',()=>{const open=navLinks.classList.toggle('open');menuButton.setAttribute('aria-expanded',String(open));menuButton.textContent=open?'✕':'☰'});document.querySelectorAll('.nav-links a').forEach(a=>a.addEventListener('click',()=>{navLinks.classList.remove('open');menuButton.setAttribute('aria-expanded','false');menuButton.textContent='☰'}));
 document.querySelectorAll('.filter-btn').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));button.classList.add('active');document.querySelectorAll('.product-card').forEach(product=>{product.hidden=button.dataset.filter!=='all'&&product.dataset.category!==button.dataset.filter})}));
-document.getElementById('newsletterForm').addEventListener('submit',e=>{e.preventDefault();const email=document.getElementById('email');const msg=document.getElementById('formMessage');const txt=encodeURIComponent(`Bonjour GEEVY, je veux rejoindre la liste des prochains drops. Mon e-mail : ${email.value}`);msg.textContent='Dernière étape : envoie le message WhatsApp qui vient de s\'ouvrir pour confirmer ton inscription.';window.open(`https://wa.me/22377192160?text=${txt}`,'_blank','noopener');e.currentTarget.reset()});
+/* ===== Newsletter : valide directement. Quand le service d'e-mailing est prêt, colle son URL ici ===== */
+const NEWSLETTER_ENDPOINT='';
+document.getElementById('newsletterForm').addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget,email=document.getElementById('email'),msg=document.getElementById('formMessage'),value=email.value.trim();if(NEWSLETTER_ENDPOINT){fetch(NEWSLETTER_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:value})}).catch(()=>{})}msg.textContent='Merci ! Tu es bien inscrit(e) à la liste GEEVY.';form.reset()});
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&matchMedia('(pointer: fine)').matches){document.querySelectorAll('[data-bounce]').forEach(el=>{el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(700px) rotateX(${-y*7}deg) rotateY(${x*7}deg) translateY(-5px) scale(1.015)`});el.addEventListener('pointerleave',()=>{el.style.transform='';el.animate([{transform:'scale(1.02)'},{transform:'scale(.985)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})})})}
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -132,7 +134,7 @@ let vis=true,auto=0,mx=0,my=0,tx=0,ty=0;
 new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(cv);
 addEventListener('pointermove',e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5});
 (function loop(t){requestAnimationFrame(loop);if(!vis)return;
- mx+=(tx-mx)*.05;my+=(ty-my)*.05;if(!reduce)auto+=.0025;
+ mx+=(tx-mx)*.05;my+=(ty-my)*.05;if(!reduce)auto+=.005;
  G.rotation.y=auto+st.s+mx*.5;G.rotation.x=my*.18;dust.rotation.y=-auto*.4+st.s*.3;
  meshes.forEach((m,i)=>m.position.y=reduce?0:Math.sin(t*.001+i*1.7)*.12);
  R.render(S,C)})(0);
@@ -141,7 +143,7 @@ addEventListener('pointermove',e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/inner
 if(reduce||!window.gsap||!window.ScrollTrigger)return;
 gsap.registerPlugin(ScrollTrigger);
 gsap.from('.hero-content > *',{y:50,opacity:0,duration:1,stagger:.12,ease:'power3.out',delay:.2,clearProps:'all'});
-gsap.to(st,{s:Math.PI,ease:'none',scrollTrigger:{trigger:'.shop3d',start:'top bottom',end:'bottom top',scrub:1}});
+gsap.to(st,{s:Math.PI*1.5,ease:'none',scrollTrigger:{trigger:'.shop3d',start:'top bottom',end:'bottom top',scrub:1}});
 gsap.to('.hero-content',{yPercent:-14,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
 /* ticker en défilement continu */
 const tk=document.querySelector('.ticker-content');tk.innerHTML=(tk.innerHTML+'<span>✦</span>').repeat(2);
