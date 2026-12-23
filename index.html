@@ -488,4 +488,47 @@ if(join&&t){join.classList.add('pre');var o1=new IntersectionObserver(function(e
 var w=document.querySelector('.footer-write');
 if(w){w.classList.add('pre');var o2=new IntersectionObserver(function(e){if(e[0].isIntersecting){w.classList.remove('pre');w.classList.add('go');o2.disconnect()}},{threshold:.2});o2.observe(w.parentNode)}
 })();
-</script></body></html>
+</script><!-- ===== Fiche produit ===== -->
+<style>
+.pdp{margin:auto;width:min(880px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:14px;padding:0;background:var(--cream);color:var(--brown);overflow:auto}
+.pdp::backdrop{background:rgba(23,18,15,.7)}
+.pdp-grid{display:grid;grid-template-columns:1fr 1fr}
+.pdp-photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#e7d9c7;min-height:320px}
+.pdp-photos img{flex:0 0 100%;width:100%;aspect-ratio:3/4;object-fit:cover;scroll-snap-align:start}
+.pdp-body{padding:34px 28px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.pdp h2{color:var(--dark);font-size:26px;line-height:1.15}
+.pdp select,.pdp .btn{width:100%;text-align:center}
+.pdp-close{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:50%;background:var(--dark);color:#fff;cursor:pointer;z-index:2}
+.product-info h3{cursor:pointer}.product-info h3:hover{text-decoration:underline}
+@media(max-width:700px){.pdp-grid{grid-template-columns:1fr}.pdp-body{padding:22px 18px}}
+</style>
+<dialog class="pdp" id="pdp" aria-labelledby="pdpName">
+<button class="pdp-close" type="button" aria-label="Fermer">✕</button>
+<div class="pdp-grid"><div class="pdp-photos"></div>
+<div class="pdp-body"><h2 id="pdpName"></h2><p class="pdp-type"></p><p class="price"></p><p class="pdp-desc"></p>
+<select class="size-select" aria-label="Taille"></select>
+<button class="btn btn-primary pdp-add" type="button">Ajouter au panier</button>
+<a class="btn btn-whatsapp pdp-wa" target="_blank" rel="noopener">Commander sur WhatsApp</a></div></div>
+</dialog>
+<script>
+(()=>{
+/* A REMPLIR : matière, coupe, entretien. Exemple : 'GEEVY IDENTITY TEE':'Votre texte' */
+const DETAILS={};
+const d=document.getElementById('pdp'),q=s=>d.querySelector(s),size=q('select');let card;
+const wa=()=>q('.pdp-wa').href='https://wa.me/22377192160?text='+encodeURIComponent(`Bonjour GEEVY, je souhaite commander : ${q('h2').textContent}, taille ${size.value}.`);
+function show(c){card=c;const name=c.querySelector('h3').textContent,src=c.querySelector('.size-select');
+ q('h2').textContent=name;q('.pdp-type').textContent=c.querySelector('.product-info p').textContent;
+ q('.price').textContent=c.querySelector('.price').textContent;q('.pdp-desc').textContent=DETAILS[name]||'';
+ q('.pdp-photos').replaceChildren(...[...c.querySelectorAll('.product-image img')].map(i=>{const x=new Image();x.src=i.src;x.alt=name;
+  if(i.classList.contains('wide'))x.style.objectPosition=i.classList.contains('back')?'100% 50%':'0% 50%';return x}));
+ q('.pdp-photos').hidden=!c.querySelector('.product-image img');
+ size.innerHTML=src?src.innerHTML:'';size.value=src?src.value:'';size.hidden=q('.pdp-add').hidden=!src;
+ d.showModal();q('.pdp-photos').scrollLeft=0;wa()}
+document.addEventListener('click',e=>{const t=e.target.closest('.product-card .product-image, .product-card h3');if(!t)return;e.stopPropagation();show(t.closest('.product-card'))},true);
+size.onchange=wa;
+q('.pdp-close').onclick=()=>d.close();
+d.addEventListener('click',e=>{if(e.target===d)d.close()});
+q('.pdp-add').onclick=()=>{d.close();card.querySelector('.size-select').value=size.value;card.querySelector('.add-btn').click()};
+})();
+</script>
+</body></html>
