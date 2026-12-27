@@ -353,7 +353,7 @@ c.addEventListener('pointerleave',function(){c.classList.remove('live');c.style.
 <aside class="cart-drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-label="Panier" aria-hidden="true">
 <div class="cart-head"><h2>VOTRE PANIER</h2><button class="cart-close" id="cartClose" type="button" aria-label="Fermer le panier">✕</button></div>
 <div class="cart-items" id="cartItems"></div>
-<div class="cart-foot"><div class="cart-total"><span>Total</span><span id="cartTotal">—</span></div><p class="cart-note" id="cartNote">Les prix, la livraison et le paiement sont confirmés avec toi sur WhatsApp avant toute commande.</p><input id="custName" autocomplete="name" maxlength="80" placeholder="Ton nom" aria-label="Ton nom" style="width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px"><input id="custPhone" type="tel" autocomplete="tel" maxlength="20" placeholder="Ton numéro" aria-label="Ton numéro" style="width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px"><a class="btn btn-whatsapp cart-checkout" id="cartCheckout" href="#" target="_blank" rel="noopener">ENVOYER MON PANIER SUR WHATSAPP</a><button class="cart-clear" id="cartClear" type="button">Vider le panier</button></div>
+<div class="cart-foot"><div class="cart-total"><span>Total</span><span id="cartTotal">—</span></div><p class="cart-note" id="cartNote">Les prix, la livraison et le paiement sont confirmés avec toi sur WhatsApp avant toute commande.</p><input id="custName" autocomplete="name" maxlength="80" placeholder="Ton nom" aria-label="Ton nom" style="width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px"><input id="custPhone" type="tel" autocomplete="tel" maxlength="20" placeholder="Ton numéro" aria-label="Ton numéro" style="width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px"><p id="custError" role="alert" style="color:#b3261e;font-size:13px;font-weight:700;margin:0 0 8px"></p><a class="btn btn-whatsapp cart-checkout" id="cartCheckout" href="#" target="_blank" rel="noopener">ENVOYER MON PANIER SUR WHATSAPP</a><button class="cart-clear" id="cartClear" type="button">Vider le panier</button></div>
 </aside><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (()=>{
@@ -436,15 +436,20 @@ function render(){
  const c=$('cartCheckout');c.setAttribute('aria-disabled',String(!cart.length));
  const lines=cart.map(i=>`- ${i.q} x ${i.n} (taille ${i.s})${num(i.n)?' : '+fmt(num(i.n)*i.q):''}`).join('\n');
  const msg=`Bonjour GEEVY, je souhaite commander :\n${lines}\n${known&&cart.length?'Total : '+fmt(total)+'\n':''}Pouvez-vous me confirmer le prix, la disponibilité et la livraison ?`;
- c.href=cart.length?`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`:'#';
+ c.dataset.msg=msg;link();
  save();shirt.sync();
 }
+function client(){const name=$('custName').value.trim(),phone=$('custPhone').value.trim(),d=phone.replace(/[^0-9+]/g,'').length;return{name,phone,okName:name.length>=2,okPhone:d>=8&&d<=16}}
+function link(){const c=$('cartCheckout'),u=client();c.href=cart.length&&u.okName&&u.okPhone?`https://wa.me/${WA}?text=${encodeURIComponent(c.dataset.msg)}`:'#'}
+['custName','custPhone'].forEach(id=>$(id).addEventListener('input',()=>{$('custError').textContent='';link()}));
 function add(n,s){const x=cart.find(i=>i.n===n&&i.s===s);x?x.q++:cart.push({n,s,q:1});render();const k=cart.findIndex(i=>i.n===n&&i.s===s),el=$('cartItems').children[k];if(el)el.classList.add('cart-line-new');fly();toast(n+' ajouté au panier')}
 $('cartItems').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=cart[+b.dataset.k];if(!i)return;
  if(b.dataset.a==='inc')i.q++;else if(b.dataset.a==='dec')i.q--;else i.q=0;cart=cart.filter(x=>x.q>0);render()});
 $('cartClear').onclick=()=>{cart=[];render()};$('cartClose').onclick=$('cartOverlay').onclick=()=>open(false);
 addEventListener('keydown',e=>{if(e.key==='Escape')open(false)});
 $('cartCheckout').addEventListener('click',e=>{if(!cart.length){e.preventDefault();return}
+ const u=client();if(!u.okName||!u.okPhone){e.preventDefault();$('custError').textContent=!u.okName?'Écris ton nom pour envoyer le panier.':'Écris un numéro valide (au moins 8 chiffres).';$(!u.okName?'custName':'custPhone').focus();return}
+ link();
  sb('rpc/create_order',{p_name:$('custName').value,p_phone:$('custPhone').value,p_items:cart}).catch(()=>{})});
 /* bouton panier dans la nav */
 const mk=()=>{const b=document.createElement('button');b.type='button';b.className='cart-nav';b.setAttribute('aria-label','Ouvrir le panier');b.innerHTML='<svg class="cart-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="cart-label">Panier</span><span class="cart-count">0</span>';b.onclick=()=>open(true);return b};
