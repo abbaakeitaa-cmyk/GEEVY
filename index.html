@@ -531,7 +531,6 @@ function show(c){card=c;const name=c.querySelector('h3').textContent,src=c.query
  q('.pdp-photos').hidden=!c.querySelector('.product-image img');
  size.innerHTML=src?src.innerHTML:'';size.value=src?src.value:'';size.hidden=q('.pdp-add').hidden=!src;
  d.showModal();q('.pdp-photos').scrollLeft=0;wa()}
-document.addEventListener('click',e=>{const t=e.target.closest('.product-card .product-image, .product-card h3');if(!t)return;e.stopPropagation();show(t.closest('.product-card'))},true);
 size.onchange=wa;
 q('.pdp-close').onclick=()=>d.close();
 d.addEventListener('click',e=>{if(e.target===d)d.close()});
@@ -573,6 +572,76 @@ if(msg)new MutationObserver(()=>msg.animate([{opacity:0,translate:'0 14px'},{opa
 /* Entrées : contacts flottants et pied de page */
 $('.floating-contact a').forEach((a,i)=>a.animate([{opacity:0,translate:'80px 0'},{opacity:1,translate:'0 0'}],{duration:700,delay:900+i*150,easing:ease,fill:'backwards'}));
 if(window.gsap&&window.ScrollTrigger)gsap.from('.footer-column > *, .footer-bottom span',{y:24,opacity:0,duration:.6,stagger:.06,clearProps:'all',scrollTrigger:{trigger:'footer',start:'top 90%',once:true}});
+})();
+</script>
+<!-- ===== Vue produit ===== -->
+<style>
+.vw{width:100%;height:100dvh;max-width:100%;max-height:100dvh;margin:0;border:0;padding:0;background:#f3f1ee;color:#171310;overflow:hidden}
+.vw[open]{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr);animation:vin .35s ease}@keyframes vin{from{opacity:0}}
+.vw-stage{position:relative;overflow:hidden;touch-action:none;cursor:zoom-in;background:#e9e6e1}.vw-stage.z{cursor:grab}
+.vw-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .45s;pointer-events:none;user-select:none}
+.vw-stage.drag img{transition:opacity .45s}
+.vw-soon{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;opacity:.6}
+.vw aside{display:flex;flex-direction:column;gap:18px;padding:84px 36px 28px;background:#fff;overflow:auto}
+.vw h2{font-size:22px;line-height:1.25;color:#171310}.vw-meta{font-size:14px;color:#6d655f;line-height:1.7}
+.vw button{cursor:pointer;font-weight:700;color:inherit;background:none;border:1px solid #ddd8d2;border-radius:4px;min-height:44px}
+.vw-thumbs,.vw-sizes,.vw-nav{display:flex;gap:8px;flex-wrap:wrap}
+.vw .vw-thumbs button{width:60px;height:80px;padding:0;overflow:hidden}.vw-thumbs img{width:100%;height:100%;object-fit:cover}
+.vw-sizes button{min-width:48px}.vw [aria-pressed=true]{border:2px solid #171310}
+.vw .vw-add{background:#171310;border-color:#171310;color:#fff;min-height:52px}
+.vw-nav{margin-top:auto}.vw-nav button{flex:1;font-size:13px}
+.vw .vw-x{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;width:44px;border-radius:50%;background:#fff;z-index:2}
+@media(max-width:800px){.vw[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.vw aside{padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));gap:12px;max-height:50dvh}.vw h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.vw[open]{animation:none}.vw-stage img{transition:none}}
+</style>
+<dialog class="vw" id="vw" aria-labelledby="vwName">
+<button type="button" class="vw-x" aria-label="Fermer">✕</button>
+<div class="vw-stage" tabindex="0" aria-label="Photo. Entrée pour zoomer, flèches pour changer."></div>
+<aside><div><h2 id="vwName"></h2><p class="vw-meta"></p></div><div class="vw-thumbs"></div><div class="vw-sizes" role="group" aria-label="Taille"></div>
+<button type="button" class="vw-add">Ajouter au panier</button>
+<div class="vw-nav"><button type="button" data-n="-1">Article précédent</button><button type="button" data-n="1">Article suivant</button></div></aside>
+</dialog>
+<script>
+(()=>{
+const d=document.getElementById('vw'),q=s=>d.querySelector(s),st=q('.vw-stage'),cards=[...document.querySelectorAll('.product-card')];
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,pts=new Map();
+let idx=0,cur=0,imgs=[],z=1,x=0,y=0,start,pinch=0;
+function draw(){x=Math.max(-(z-1)*st.clientWidth/2,Math.min((z-1)*st.clientWidth/2,x));y=Math.max(-(z-1)*st.clientHeight/2,Math.min((z-1)*st.clientHeight/2,y));
+ imgs.forEach((m,i)=>{m.style.opacity=i===cur?1:0;m.style.transform=i===cur?`translate(${x}px,${y}px) scale(${z})`:'scale(1.04)'});st.classList.toggle('z',z>1)}
+function zoom(v){z=Math.max(1,Math.min(3,v));if(z===1)x=y=0;draw()}
+function pick(i){if(!imgs.length)return;cur=(i+imgs.length)%imgs.length;d.querySelectorAll('.vw-thumbs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===cur));z=1;x=y=0;draw()}
+/* Les photos "wide" contiennent devant et dos côte à côte : on découpe chaque moitié */
+function source(i){const side=i.classList.contains('back')?1:i.classList.contains('front')?0:null,m=new Image();
+ if(side===null||!i.naturalWidth||i.naturalWidth<=i.naturalHeight){m.src=i.src;if(side!==null){m.style.objectFit='cover';m.style.objectPosition=side*100+'% 50%'}return m}
+ const c=document.createElement('canvas'),w=i.naturalWidth/2;c.width=w;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,side*w,0,w,c.height,0,0,w,c.height);m.src=c.toDataURL('image/jpeg',.92);return m}
+function load(n){idx=(n+cards.length)%cards.length;const c=cards[idx],t=s=>c.querySelector(s).textContent;
+ q('h2').textContent=t('h3');q('.vw-meta').textContent=t('.product-info p')+', '+t('.price');
+ imgs=[...c.querySelectorAll('.product-image img')].map(source);imgs.forEach(m=>m.alt=t('h3'));
+ st.replaceChildren(...imgs);if(!imgs.length)st.innerHTML='<p class="vw-soon">Photo bientôt disponible</p>';
+ q('.vw-thumbs').replaceChildren(...(imgs.length>1?imgs:[]).map((m,i)=>{const b=document.createElement('button'),k=m.cloneNode();b.type='button';b.setAttribute('aria-label','Photo '+(i+1));k.alt='';b.append(k);b.onclick=()=>pick(i);return b}));
+ const s=c.querySelector('.size-select');q('.vw-add').hidden=!s;
+ q('.vw-sizes').replaceChildren(...[...(s?s.options:[])].map(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.value;b.setAttribute('aria-pressed',o.value===s.value);
+  b.onclick=()=>{s.value=o.value;q('.vw-sizes').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e===b))};return b}));
+ pick(0)}
+function openView(i){load(i);d.showModal();st.focus();
+ if(!calm&&imgs.length)imgs[0].animate([{transform:'scale(.82) translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'})}
+cards.forEach((c,i)=>{const m=c.querySelector('.product-image');m.tabIndex=0;m.setAttribute('role','button');m.setAttribute('aria-label',c.querySelector('h3').textContent);m.style.cursor='pointer';
+ m.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openView(i)}})});
+document.addEventListener('click',e=>{const t=e.target.closest('.product-card .product-image, .product-card h3');if(!t)return;e.stopPropagation();openView(cards.indexOf(t.closest('.product-card')))},true);
+q('.vw-x').onclick=()=>d.close();
+q('.vw-add').onclick=()=>{d.close();cards[idx].querySelector('.add-btn').click()};
+d.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>load(idx+ +b.dataset.n));
+st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);pinch=0;if(pts.size===1)start={cx:e.clientX,cy:e.clientY,x,y,moved:false,multi:false};else start.multi=true;st.classList.add('drag')};
+st.onpointermove=e=>{const r=st.getBoundingClientRect();
+ if(!pts.has(e.pointerId)){if(e.pointerType==='mouse'&&z>1){x=(.5-(e.clientX-r.left)/r.width)*r.width*(z-1);y=(.5-(e.clientY-r.top)/r.height)*r.height*(z-1);draw()}return}
+ pts.set(e.pointerId,e);
+ if(pts.size>1){const [a,b]=[...pts.values()],h=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)zoom(z*h/pinch);pinch=h;return}
+ const dx=e.clientX-start.cx,dy=e.clientY-start.cy;if(Math.abs(dx)+Math.abs(dy)>8)start.moved=true;
+ if(z>1){x=start.x+dx;y=start.y+dy;draw()}else if(imgs[cur])imgs[cur].style.transform=`translateX(${dx*.35}px)`};
+st.onpointerup=st.onpointercancel=e=>{if(!pts.delete(e.pointerId)||pts.size)return;st.classList.remove('drag');const dx=e.clientX-start.cx;
+ if(e.type==='pointercancel'||start.multi)draw();else if(!start.moved)zoom(z>1?1:2.2);else if(z===1&&Math.abs(dx)>50)pick(cur+(dx<0?1:-1));else draw()};
+st.addEventListener('wheel',e=>{e.preventDefault();zoom(z-e.deltaY*.002)},{passive:false});
+st.onkeydown=e=>{if(e.key==='ArrowRight')pick(cur+1);if(e.key==='ArrowLeft')pick(cur-1);if(e.key==='Enter'){e.preventDefault();zoom(z>1?1:2.2)}};
 })();
 </script>
 </body></html>
