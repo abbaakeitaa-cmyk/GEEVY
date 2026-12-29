@@ -249,7 +249,7 @@ addEventListener('pointermove',e=>{tx=e.clientX/innerWidth-.5;ty=e.clientY/inner
 }catch(e){console.warn('WebGL indisponible',e)}
 /* ===== Animations (GSAP + ScrollTrigger) ===== */
 if(reduce||!window.gsap||!window.ScrollTrigger)return;
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({ignoreMobileResize:true});
 gsap.from('.hero-content > *',{y:50,opacity:0,duration:1,stagger:.12,ease:'power3.out',delay:.2,clearProps:'all'});
 gsap.to(st,{s:Math.PI*1.5,ease:'none',scrollTrigger:{trigger:'.shop3d',start:'top bottom',end:'bottom top',scrub:1}});
 gsap.to('.hero-content',{yPercent:-14,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
@@ -594,10 +594,35 @@ if(window.gsap&&window.ScrollTrigger)gsap.from('.footer-column > *, .footer-bott
 @media(max-width:800px){.vw[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.vw aside{padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));gap:12px;max-height:50dvh}.vw h2{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.vw[open]{animation:none}.vw-stage img{transition:none}}
 </style>
+<style>
+.vw .vw-media{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;background:#e9e6e1}
+.vw .vw-stage{flex:1;min-height:0}
+.vw .vw-sizes{position:absolute;left:0;right:0;bottom:0;z-index:2;justify-content:center;flex-wrap:nowrap;gap:8px;padding:44px 12px 14px;background:linear-gradient(transparent,rgba(233,230,225,.85));pointer-events:none}
+.vw .vw-sizes button{pointer-events:auto;min-width:48px;background:rgba(255,255,255,.55);border:1px solid rgba(23,19,16,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#171310}
+.vw .vw-sizes button[aria-pressed=true]{background:rgba(23,19,16,.85);border-color:transparent;color:#fff}
+@media(max-width:800px){.vw aside{max-height:none;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px))}.vw .vw-add{min-height:48px}.vw-nav{margin-top:0}}
+</style>
+<style>
+html.vw-lock,html.vw-lock body{overflow:hidden;overscroll-behavior:none}
+.vw{position:fixed;inset:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.vw button{touch-action:manipulation}.vw aside{overscroll-behavior:contain}.vw-stage:focus:not(:focus-visible){outline:0}
+.vw-dots:empty{display:none!important}.vw-dots{position:absolute;left:50%;transform:translateX(-50%);padding:5px 8px;border-radius:20px;background:rgba(255,255,255,.8);bottom:68px;z-index:2;display:flex;justify-content:center;gap:7px;pointer-events:none}
+.vw-dots i{width:6px;height:6px;border-radius:50%;background:rgba(23,19,16,.25);transition:background .25s}.vw-dots i.on{background:#171310}
+@media(max-height:500px) and (orientation:landscape){.vw[open]{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr)}.vw aside{padding:70px 16px 12px;max-height:none}}
+</style>
+<style>
+/* Stabilité mobile */
+@media(max-width:900px){#story{grid-template-columns:minmax(0,1fr)}#story>*,#story .manifesto,#story .story-join,#story .newsletter-form,#story .newsletter-form>*{min-width:0;max-width:100%}#story h2{font-size:clamp(28px,9vw,54px);overflow-wrap:break-word}}
+@media(max-width:420px){#story .newsletter-form{flex-wrap:wrap}#story .newsletter-form>*{flex:1 1 100%}}
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+main,footer,.ticker{max-width:100%;overflow:hidden;overflow:clip}
+a,button,select,input{touch-action:manipulation}
+@media(max-width:600px){input,select{font-size:16px!important}}
+</style>
 <dialog class="vw" id="vw" aria-labelledby="vwName">
 <button type="button" class="vw-x" aria-label="Fermer">✕</button>
-<div class="vw-stage" tabindex="0" aria-label="Photo. Entrée pour zoomer, flèches pour changer."></div>
-<aside><div><h2 id="vwName"></h2><p class="vw-meta"></p></div><div class="vw-thumbs"></div><div class="vw-sizes" role="group" aria-label="Taille"></div>
+<div class="vw-media"><div class="vw-stage" tabindex="0" aria-label="Photo. Entrée pour zoomer, flèches pour changer."></div><div class="vw-dots" aria-hidden="true"></div><div class="vw-sizes" role="group" aria-label="Taille"></div></div>
+<aside><div><h2 id="vwName"></h2><p class="vw-meta"></p></div>
 <button type="button" class="vw-add">Ajouter au panier</button>
 <div class="vw-nav"><button type="button" data-n="-1">Article précédent</button><button type="button" data-n="1">Article suivant</button></div></aside>
 </dialog>
@@ -605,20 +630,20 @@ if(window.gsap&&window.ScrollTrigger)gsap.from('.footer-column > *, .footer-bott
 (()=>{
 const d=document.getElementById('vw'),q=s=>d.querySelector(s),st=q('.vw-stage'),cards=[...document.querySelectorAll('.product-card')];
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,pts=new Map();
-let idx=0,cur=0,imgs=[],z=1,x=0,y=0,start,pinch=0;
+const cache=[];let idx=0,cur=0,imgs=[],z=1,x=0,y=0,start,pinch=0;
 function draw(){x=Math.max(-(z-1)*st.clientWidth/2,Math.min((z-1)*st.clientWidth/2,x));y=Math.max(-(z-1)*st.clientHeight/2,Math.min((z-1)*st.clientHeight/2,y));
  imgs.forEach((m,i)=>{m.style.opacity=i===cur?1:0;m.style.transform=i===cur?`translate(${x}px,${y}px) scale(${z})`:'scale(1.04)'});st.classList.toggle('z',z>1)}
 function zoom(v){z=Math.max(1,Math.min(3,v));if(z===1)x=y=0;draw()}
-function pick(i){if(!imgs.length)return;cur=(i+imgs.length)%imgs.length;d.querySelectorAll('.vw-thumbs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===cur));z=1;x=y=0;draw()}
+function pick(i){if(!imgs.length)return;cur=(i+imgs.length)%imgs.length;d.querySelectorAll('.vw-dots i').forEach((e,j)=>e.classList.toggle('on',j===cur));z=1;x=y=0;draw()}
 /* Les photos "wide" contiennent devant et dos côte à côte : on découpe chaque moitié */
 function source(i){const side=i.classList.contains('back')?1:i.classList.contains('front')?0:null,m=new Image();
  if(side===null||!i.naturalWidth||i.naturalWidth<=i.naturalHeight){m.src=i.src;if(side!==null){m.style.objectFit='cover';m.style.objectPosition=side*100+'% 50%'}return m}
  const c=document.createElement('canvas'),w=i.naturalWidth/2;c.width=w;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,side*w,0,w,c.height,0,0,w,c.height);m.src=c.toDataURL('image/jpeg',.92);return m}
 function load(n){idx=(n+cards.length)%cards.length;const c=cards[idx],t=s=>c.querySelector(s).textContent;
  q('h2').textContent=t('h3');q('.vw-meta').textContent=t('.product-info p')+', '+t('.price');
- imgs=[...c.querySelectorAll('.product-image img')].map(source);imgs.forEach(m=>m.alt=t('h3'));
+ imgs=cache[idx]||[...c.querySelectorAll('.product-image img')].map(source);if([...c.querySelectorAll('.product-image img')].every(i=>i.naturalWidth))cache[idx]=imgs;imgs.forEach(m=>m.alt=t('h3'));
  st.replaceChildren(...imgs);if(!imgs.length)st.innerHTML='<p class="vw-soon">Photo bientôt disponible</p>';
- q('.vw-thumbs').replaceChildren(...(imgs.length>1?imgs:[]).map((m,i)=>{const b=document.createElement('button'),k=m.cloneNode();b.type='button';b.setAttribute('aria-label','Photo '+(i+1));k.alt='';b.append(k);b.onclick=()=>pick(i);return b}));
+ q('.vw-dots').replaceChildren(...(imgs.length>1?imgs.map(()=>document.createElement('i')):[]));
  const s=c.querySelector('.size-select');q('.vw-add').hidden=!s;
  q('.vw-sizes').replaceChildren(...[...(s?s.options:[])].map(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.value;b.setAttribute('aria-pressed',o.value===s.value);
   b.onclick=()=>{s.value=o.value;q('.vw-sizes').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e===b))};return b}));
@@ -629,6 +654,12 @@ cards.forEach((c,i)=>{const m=c.querySelector('.product-image');m.tabIndex=0;m.s
  m.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openView(i)}})});
 document.addEventListener('click',e=>{const t=e.target.closest('.product-card .product-image, .product-card h3');if(!t)return;e.stopPropagation();openView(cards.indexOf(t.closest('.product-card')))},true);
 q('.vw-x').onclick=()=>d.close();
+const root=document.documentElement;
+new MutationObserver(()=>root.classList.toggle('vw-lock',d.open)).observe(d,{attributes:true,attributeFilter:['open']});
+d.addEventListener('close',()=>{pts.clear();st.classList.remove('drag');z=1;x=y=0});
+d.addEventListener('touchmove',e=>{const a=e.target.closest('aside');if(!a||a.scrollHeight<=a.clientHeight)e.preventDefault()},{passive:false});
+d.addEventListener('gesturestart',e=>e.preventDefault());
+addEventListener('resize',()=>{if(d.open)draw()});
 q('.vw-add').onclick=()=>{d.close();cards[idx].querySelector('.add-btn').click()};
 d.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>load(idx+ +b.dataset.n));
 st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);pinch=0;if(pts.size===1)start={cx:e.clientX,cy:e.clientY,x,y,moved:false,multi:false};else start.multi=true;st.classList.add('drag')};
