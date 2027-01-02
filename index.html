@@ -751,10 +751,10 @@ addEventListener('load',()=>{
 let f=[];try{f=JSON.parse(localStorage.getItem('geevyFav'))||[]}catch(e){}
 const cards=[...document.querySelectorAll('.product-card')];
 cards.forEach(c=>{const n=c.querySelector('h3').textContent,b=document.createElement('button');b.type='button';b.className='fav';b.setAttribute('aria-label','Favori : '+n);
-const draw=()=>{const on=f.includes(n);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',on)};draw();
+const draw=()=>{const on=f.includes(n);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></svg>';b.setAttribute('aria-pressed',on)};draw();
 b.onclick=()=>{f=f.includes(n)?f.filter(x=>x!==n):[...f,n];try{localStorage.setItem('geevyFav',JSON.stringify(f))}catch(e){}draw()};c.append(b);
 if(!c.querySelector('.product-image img')){const a=document.createElement('a');a.className='notify';a.textContent='Demander la photo sur WhatsApp';a.target='_blank';a.rel='noopener';a.href='https://wa.me/22377192160?text='+encodeURIComponent('Bonjour GEEVY, peux-tu m’envoyer la photo de « '+n+' » ?');c.append(a)}});
-const bar=document.querySelector('.filters');if(bar){const b=document.createElement('button');b.type='button';b.className='filter-btn';b.textContent='♥ Favoris';bar.append(b);
+const bar=document.querySelector('.filters');if(bar){const b=document.createElement('button');b.type='button';b.className='filter-btn';b.textContent='Enregistrés';bar.append(b);
 bar.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t===b){bar.querySelector('button').click();bar.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));cards.forEach(c=>c.classList.toggle('no-fav',!f.includes(c.querySelector('h3').textContent)))}else if(e.isTrusted)cards.forEach(c=>c.classList.remove('no-fav'))})}
 const fl=document.getElementById('follow'),h=document.querySelector('.hero'),sh=document.getElementById('shop');
 const upd=()=>{const r=sh.getBoundingClientRect();fl.classList.toggle('off',h.getBoundingClientRect().bottom>100||(r.top<innerHeight&&r.bottom>0)||(g=>!!g&&g.top<innerHeight&&g.bottom>0)(document.querySelector('.product-grid')?.getBoundingClientRect()))};
@@ -799,4 +799,7 @@ nav .cart-count{font-family:inherit}
 .infos li+li{border-left:1px solid rgba(233,225,214,.2)}
 .infos svg{width:22px;height:22px;flex:none;fill:none;stroke:#9ec3ea;stroke-width:1.6;stroke-linejoin:round}
 @media(max-width:700px){.infos{flex-direction:column;padding:8px 28px}.infos li{justify-content:flex-start;max-width:none;padding:16px 0}.infos li+li{border-left:0;border-top:1px solid rgba(233,225,214,.2)}}</style>
+<style>.fav{display:grid;place-items:center;padding:0;background:#e9e1d6!important;color:#3b2418!important;box-shadow:0 2px 10px rgba(59,36,24,.18)}
+.fav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.fav[aria-pressed=true] svg{fill:currentColor}</style>
 </body></html>
